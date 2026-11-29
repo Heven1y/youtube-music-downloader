@@ -6,6 +6,11 @@ const jobPanel = document.querySelector("#job");
 const statusLabel = document.querySelector("#status");
 const detailLabel = document.querySelector("#detail");
 
+document.documentElement.lang = chrome.i18n.getMessage("interface_language");
+for (const element of document.querySelectorAll("[data-i18n]")) {
+  element.textContent = chrome.i18n.getMessage(element.dataset.i18n);
+}
+
 let track;
 let job;
 let submitting = false;
@@ -24,15 +29,15 @@ function trackFromTab(tab) {
   }
 
   const title = tab.title?.replace(/\s+-\s+YouTube Music$/i, "").trim();
-  return { videoId, title: title && title !== "YouTube Music" ? title : "Открытый трек" };
+  return { videoId, title: title && title !== "YouTube Music" ? title : chrome.i18n.getMessage("current_track") };
 }
 
 function render() {
-  trackLabel.textContent = track?.title ?? "В плейлисте используйте кнопку рядом с троеточием.";
+  trackLabel.textContent = track?.title ?? chrome.i18n.getMessage("playlist_hint");
   const running = job?.phase === "running";
   downloadButton.disabled = !track || !settingsReady || submitting || running;
   useSession.disabled = !settingsReady;
-  downloadButton.textContent = running ? "Скачивается…" : "Выбрать формат ↓";
+  downloadButton.textContent = chrome.i18n.getMessage(running ? "downloading" : "choose_format");
 
   jobPanel.hidden = !job;
   if (!job) return;
@@ -46,7 +51,7 @@ function render() {
 function saveSettings(update) {
   pendingSettings = chrome.storage.local.set(update);
   void pendingSettings.catch((error) => {
-    job = { phase: "error", label: "Не удалось сохранить настройки", detail: error.message };
+    job = { phase: "error", label: chrome.i18n.getMessage("settings_save_failed"), detail: error.message };
     render();
   });
 }
@@ -75,10 +80,10 @@ async function startDownload({ track, useSession }, audioFormat) {
   try {
     const result = await chrome.runtime.sendMessage({ type: "download", ...track, audioFormat, useSession });
     if (!result?.accepted) {
-      job = { phase: "error", label: "Не удалось начать", detail: result?.detail };
+      job = { phase: "error", label: chrome.i18n.getMessage("download_start_failed"), detail: result?.detail };
     }
   } catch (error) {
-    job = { phase: "error", label: "Не удалось начать", detail: error.message };
+    job = { phase: "error", label: chrome.i18n.getMessage("download_start_failed"), detail: error.message };
   } finally {
     submitting = false;
     render();
@@ -106,6 +111,6 @@ try {
   settingsReady = true;
   if (!receivedJobUpdate) job = saved.job;
 } catch (error) {
-  job = { phase: "error", label: "Не удалось открыть расширение", detail: error.message };
+  job = { phase: "error", label: chrome.i18n.getMessage("popup_open_failed"), detail: error.message };
 }
 render();

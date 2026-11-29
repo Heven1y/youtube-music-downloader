@@ -4,7 +4,7 @@ const MUSIC_ORIGIN = "https://music.youtube.com";
 const SETTINGS = { audioFormat: "mp3", useSession: false };
 
 const FORMATS = ["original", "opus", "m4a", "mp3"];
-const UPDATE_HOST = "Запустите install.py из нового архива.";
+const UPDATE_HOST = chrome.i18n.getMessage("update_host");
 let busy = false;
 
 function validVideoId(value) {
@@ -16,18 +16,18 @@ function callHost(request) {
     const port = chrome.runtime.connectNative(HOST);
     port.onMessage.addListener((reply) => {
       if (reply?.protocol !== 3) reject(new Error(UPDATE_HOST));
-      else if (!reply.ok) reject(new Error(reply.error || "Неизвестная ошибка загрузчика."));
+      else if (!reply.ok) reject(new Error(reply.error || chrome.i18n.getMessage("unexpected_download_error")));
       else resolve(reply);
       port.disconnect();
     });
     port.onDisconnect.addListener(() => {
       const error = chrome.runtime.lastError?.message;
       reject(new Error(error?.includes("native messaging host")
-        ? UPDATE_HOST + " " + error
-        : error ?? "Локальная программа завершилась без ответа."));
+        ? chrome.i18n.getMessage("host_update_error", [UPDATE_HOST, error])
+        : error ?? chrome.i18n.getMessage("host_no_response")));
     });
     try {
-      port.postMessage(request);
+      port.postMessage({ ...request, locale: chrome.i18n.getUILanguage() });
     } catch (error) {
       reject(error);
       port.disconnect();
@@ -37,7 +37,7 @@ function callHost(request) {
 
 async function inspectTrack(track) {
   if (!validVideoId(track?.videoId)) {
-    return { accepted: false, detail: "Не удалось определить трек." };
+    return { accepted: false, detail: chrome.i18n.getMessage("track_id_missing") };
   }
   const settings = await chrome.storage.local.get(SETTINGS);
   const useSession = settings.useSession === true;
@@ -51,11 +51,11 @@ async function completeDownload(request, notify) {
     const reply = await callHost(request);
     job = {
       phase: "done",
-      label: reply.alreadyExists ? "Файл уже есть" : "Файл сохранён",
-      detail: reply.coverEmbedded ? reply.filename + " · с обложкой" : reply.filename,
+      label: chrome.i18n.getMessage(reply.alreadyExists ? "file_exists" : "file_saved"),
+      detail: reply.coverEmbedded ? chrome.i18n.getMessage("file_with_cover", reply.filename) : reply.filename,
     };
   } catch (error) {
-    job = { phase: "error", label: "Не удалось скачать", detail: error.message };
+    job = { phase: "error", label: chrome.i18n.getMessage("download_failed"), detail: error.message };
   }
   try {
     await chrome.storage.session.set({ job });
@@ -67,12 +67,12 @@ async function completeDownload(request, notify) {
 
 async function download({ videoId, title, audioFormat, useSession }, notify) {
   if (!validVideoId(videoId) || !FORMATS.includes(audioFormat) || typeof useSession !== "boolean") {
-    return { accepted: false, detail: "Некорректные параметры загрузки." };
+    return { accepted: false, detail: chrome.i18n.getMessage("invalid_download_options") };
   }
-  if (busy) return { accepted: false, detail: "Дождитесь окончания текущей загрузки." };
+  if (busy) return { accepted: false, detail: chrome.i18n.getMessage("download_busy") };
 
   busy = true;
-  const label = audioFormat === "mp3" ? "Загрузка и конвертация в MP3" : "Загрузка аудио";
+  const label = chrome.i18n.getMessage(audioFormat === "mp3" ? "downloading_mp3" : "downloading_audio");
   try {
     await chrome.storage.local.set({ audioFormat });
     await chrome.storage.session.set({ job: { phase: "running", label, detail: String(title ?? "").slice(0, 250) } });
@@ -123,7 +123,7 @@ function readTrackRow(requestId) {
   const videoId = candidates.find((value) => typeof value === "string" && /^[\w-]{11}$/.test(value));
   if (!videoId) return null;
   const title = row.querySelector(".song-title, .title, .flex-columns yt-formatted-string")
-    ?.textContent.trim() || "Трек YouTube Music";
+    ?.textContent.trim();
   return { videoId, title };
 }
 
@@ -134,7 +134,9 @@ async function inspectRow(requestId, sender) {
     func: readTrackRow,
     args: [requestId],
   });
-  return inspectTrack(injection?.result);
+  const track = injection?.result;
+  if (track && !track.title) track.title = chrome.i18n.getMessage("track_fallback");
+  return inspectTrack(track);
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {

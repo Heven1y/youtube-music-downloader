@@ -1,9 +1,9 @@
 const ytmdFormatMenu = (() => {
   const FORMATS = {
-    original: ["Исходное аудио", "Лучший доступный поток"],
-    opus: ["Opus (.opus)", "Без перекодирования"],
-    m4a: ["M4A (AAC)", "Без перекодирования"],
-    mp3: ["MP3 высокого качества", "Перекодирование · VBR V0"],
+    original: ["format_original", "format_original_summary"],
+    opus: ["format_opus", "format_no_reencoding"],
+    m4a: ["format_m4a", "format_no_reencoding"],
+    mp3: ["format_mp3", "format_mp3_summary"],
   };
   let active;
 
@@ -26,10 +26,10 @@ const ytmdFormatMenu = (() => {
 
     const panel = document.createElement("section");
     panel.className = "ytmd-format-menu";
-    panel.setAttribute("aria-label", "Формат скачивания");
+    panel.setAttribute("aria-label", chrome.i18n.getMessage("format_menu_label"));
     const message = document.createElement("p");
     message.setAttribute("role", "status");
-    message.textContent = "Проверяю доступные форматы…";
+    message.textContent = chrome.i18n.getMessage("checking_formats");
     panel.append(message);
     (mount ?? document.body).append(panel);
     if (!mount) panel.classList.add("ytmd-format-menu-floating");
@@ -80,7 +80,7 @@ const ytmdFormatMenu = (() => {
       const result = await load();
       if (active?.panel !== panel) return;
       if (!result?.accepted || !result.formats?.length) {
-        throw new Error(result?.detail || "Доступных форматов нет.");
+        throw new Error(result?.detail || chrome.i18n.getMessage("no_formats"));
       }
       message.remove();
       let first;
@@ -88,17 +88,17 @@ const ytmdFormatMenu = (() => {
       for (const format of result.formats) {
         const labels = FORMATS[format.id];
         if (!labels) continue;
-        const [title, description] = labels;
+        const [titleKey, descriptionKey] = labels;
         const option = document.createElement("button");
         option.type = "button";
         const label = document.createElement("span");
-        label.textContent = title;
+        label.textContent = chrome.i18n.getMessage(titleKey);
         const detail = document.createElement("small");
         const codec = format.codec?.toUpperCase();
         const container = format.container?.toUpperCase();
         detail.textContent = format.id === "original" && codec && container
-          ? codec + " · " + container + " · без перекодирования"
-          : description;
+          ? chrome.i18n.getMessage("original_format_detail", [codec, container])
+          : chrome.i18n.getMessage(descriptionKey);
         option.append(label, detail);
         option.addEventListener("click", (event) => {
           if (!event.isTrusted) return;
@@ -112,7 +112,7 @@ const ytmdFormatMenu = (() => {
         first ??= option;
         panel.append(option);
       }
-      if (!first) throw new Error("Доступных форматов нет.");
+      if (!first) throw new Error(chrome.i18n.getMessage("no_formats"));
       position();
       if (document.activeElement === anchor) (preferred ?? first).focus({ preventScroll: true });
     } catch (error) {

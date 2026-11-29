@@ -1,16 +1,16 @@
 # YouTube Music Downloader
 
-Локальное расширение для Chrome, Edge и Chromium. Добавляет кнопку скачивания рядом с треком в плейлисте и очереди YouTube Music. По нажатию показывает доступные аудиоформаты и сохраняет выбранный трек на компьютер.
+A local extension for Chrome, Edge, and Chromium. It adds a download button next to tracks in YouTube Music playlists and the play queue. Open the menu to see the available audio formats and save the track to your computer.
 
-Поддерживаемые платформы — **Windows, macOS и Linux**. Расширение запускает локальный загрузчик, который получает аудио через `yt-dlp` и обрабатывает файл через FFmpeg. Установка выполняется из исходников в режиме разработчика.
+The extension supports **Windows, macOS, and Linux**. It runs a local downloader that uses `yt-dlp` to retrieve audio and FFmpeg to process the file. Load the extension from source in developer mode.
 
-## Установка
+## Installation
 
-Скачайте исходники через **Code → Download ZIP** и распакуйте архив. Можно также клонировать репозиторий. Все команды установщика запускайте из папки, где находится `install.py`.
+Select **Code → Download ZIP** and extract the archive, or clone this repository. Run the installer from the folder that contains `install.py`.
 
 ### Windows
 
-В PowerShell установите зависимости через WinGet. [Документация WinGet](https://learn.microsoft.com/windows/package-manager/winget/)
+Install the dependencies in PowerShell with WinGet. [WinGet documentation](https://learn.microsoft.com/windows/package-manager/winget/)
 
 ```powershell
 winget install --source winget --exact --id Python.Python.3.13 --scope user
@@ -19,93 +19,93 @@ winget install --source winget --exact --id Gyan.FFmpeg
 winget install --source winget --exact --id DenoLand.Deno
 ```
 
-Если пакет `Gyan.FFmpeg` недоступен для вашей архитектуры, установите `BtbN.FFmpeg.GPL.Shared`, который распространяет FFmpeg и FFprobe для x64 и ARM64.
+If `Gyan.FFmpeg` is unavailable for your architecture, install `BtbN.FFmpeg.GPL.Shared` for FFmpeg and FFprobe on x64 or ARM64.
 
-После установки зависимостей заново откройте PowerShell, перейдите в папку проекта и запустите установщик. В примере выбран Edge.
+Reopen PowerShell, go to the project folder, and run the installer. The example uses Edge.
 
 ```powershell
 py -3.13 .\install.py --browser edge
 ```
 
-Установщик проверит запуск локального загрузчика и зарегистрирует его для текущего пользователя Windows. Если команда `py` недоступна, проверьте `python --version` и выполните `python .\install.py --browser edge`.
+The installer checks that the local downloader starts and registers it for your Windows user account. If `py` is unavailable, run `python --version` to check your installation, then run `python .\install.py --browser edge`.
 
-Файлы сохраняются в `%USERPROFILE%\Downloads\YouTube Music`.
+Files are saved to `%USERPROFILE%\Downloads\YouTube Music`.
 
 ### macOS
 
-В Терминале установите зависимости через Homebrew и запустите установщик из папки проекта. [Homebrew](https://brew.sh/)
+Install the dependencies with Homebrew and run the installer from the project folder. [Homebrew](https://brew.sh/)
 
 ```sh
 brew install yt-dlp ffmpeg python
 python3 install.py --browser edge
 ```
 
-Файлы сохраняются в `~/Downloads/YouTube Music` («Загрузки» → «YouTube Music»).
+Files are saved to `~/Downloads/YouTube Music`.
 
 ### Linux
 
-Установите `python3`, актуальный `yt-dlp` с компонентом EJS, `deno`, `ffmpeg` и `ffprobe`. Проверьте, что эти команды доступны в Терминале. [Документация yt-dlp по EJS](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
+Install `python3`, a current version of `yt-dlp` with its EJS components, `deno`, `ffmpeg`, and `ffprobe`. Check that these commands are available in your terminal. [yt-dlp EJS setup guide](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
 
 ```sh
 python3 install.py --browser chromium
 ```
 
-Установщик использует стандартные каталоги стабильных версий браузеров. Файлы сохраняются в `~/Downloads/YouTube Music`.
+The installer uses the default directories for stable browser releases. Files are saved to `~/Downloads/YouTube Music`.
 
-### Подключение к браузеру
+### Load the extension in your browser
 
-Используйте аргумент `--browser`, соответствующий браузеру, в котором будет установлено расширение.
+Pass the `--browser` value for the browser where you want to use the extension.
 
-| Браузер | Аргумент | Страница расширений |
+| Browser | Argument | Extensions page |
 |---|---|---|
 | Microsoft Edge | `edge` | `edge://extensions` |
 | Google Chrome | `chrome` | `chrome://extensions` |
 | Chromium | `chromium` | `chrome://extensions` |
 
-1. Откройте страницу расширений из таблицы и включите **Режим разработчика**.
-2. Нажмите **Загрузить распакованное расширение** и выберите папку `extension` из проекта.
-3. Откройте или обновите вкладку YouTube Music.
+1. Open the extensions page and enable **Developer mode**.
+2. Click **Load unpacked** and select the project's `extension` folder.
+3. Open or refresh the YouTube Music tab.
 
-## Использование
+## Usage
 
-Наведите указатель на трек в плейлисте или очереди **Далее** и нажмите стрелку рядом с троеточием. На странице отдельного трека можно открыть окно расширения и нажать **Выбрать формат**.
+Hover over a track in a playlist or the **Up next** queue and click the arrow next to the three-dot menu. On a track's own page, you can also open the extension popup and click **Choose format**.
 
-| Формат | Что сохраняется |
+| Format | What gets saved |
 |---|---|
-| Исходное аудио | Лучший доступный аудиопоток в исходном контейнере |
-| Opus (.opus) | Поток Opus в контейнере Ogg без перекодирования |
-| M4A (AAC) | Поток AAC в контейнере M4A без перекодирования |
-| MP3 высокого качества | Лучший доступный поток, перекодированный в MP3 с переменным битрейтом V0 |
+| Original audio | The best available audio stream in its original container |
+| Opus (.opus) | An Opus stream in an Ogg container without re-encoding |
+| M4A (AAC) | An AAC stream in an M4A container without re-encoding |
+| High-quality MP3 | The best available stream converted to MP3 with the V0 variable bitrate preset |
 
-Opus и M4A появляются в меню, если YouTube отдаёт соответствующий кодек для трека. Последний выбранный формат подсвечивается, когда он доступен. Треки скачиваются по одному.
+Opus and M4A appear in the menu when YouTube provides a stream with the corresponding codec. Your last selected format is highlighted when available. The extension downloads one track at a time.
 
-Расширение записывает доступные название и исполнителя. В MP3, M4A и Opus встраивается изображение YouTube, обрезанное по центру до квадрата 600 × 600. Для исходного потока Opus в WebM выберите **Opus (.opus)**, если нужна обложка. При повторной загрузке трека с прямоугольной обложкой рядом со старым файлом сохраняется копия **(квадратная обложка)**.
+The extension adds the track title and artist when they are available. MP3, M4A, and Opus files can also include YouTube's artwork, cropped to a square at 600 × 600 pixels. If an original Opus stream is available in WebM, choose **Opus (.opus)** to embed the cover. Redownloading a track with a rectangular cover saves a separate copy with a square cover.
 
-### Использовать вход в YouTube
+### Use a signed-in YouTube session
 
-Флажок в окне расширения передаёт локальному `yt-dlp` выбранный профиль браузера для чтения cookies. Флажок сохраняется между запусками. Если у вас несколько профилей, найдите имя папки в поле **Путь к профилю** на странице `edge://version` или `chrome://version` и передайте его установщику через `--profile "Profile 2"`.
+Enable **Use signed-in YouTube session** in the extension popup to let the local `yt-dlp` process read cookies from your browser profile. The setting is saved between sessions. If you have multiple profiles, find the folder name under **Profile Path** on `edge://version` or `chrome://version` and pass it to the installer with `--profile "Profile 2"`.
 
-На macOS при разовом разрешении Связка ключей может запросить доступ дважды — при получении форматов и при скачивании. На Windows открытый браузер может блокировать чтение cookies. При ошибке чтения отключите флажок и снова откройте меню форматов.
+On macOS, if you grant one-time Keychain access, the system may prompt you twice, once when checking formats and again when downloading. On Windows, an open browser can block cookie access. If reading cookies fails, turn off the setting and reopen the format menu.
 
-## Обновление
+## Updating
 
-1. Получите актуальные файлы проекта.
-2. Повторно запустите `install.py` с прежними аргументами браузера и профиля.
-3. Замените файлы в папке `extension`, которую загрузили в браузер, если она находится в другом месте.
-4. Нажмите **Перезагрузить** на карточке расширения и обновите вкладку YouTube Music.
+1. Get the latest project files.
+2. Run `install.py` again with the same browser and profile arguments.
+3. If the browser uses a different copy of the `extension` folder, update the files there.
+4. Click **Reload** on the extension card and refresh the YouTube Music tab.
 
-## Диагностика
+## Troubleshooting
 
-- **Связь с локальной программой прервалась.** Повторите установку с аргументом своего браузера. Если ошибка сохраняется, перезапустите браузер и сравните ID расширения на странице расширений с тем, что вывел установщик.
-- **Не удалось получить список форматов.** Проверьте, открывается ли трек в YouTube Music, и обновите `yt-dlp` тем же способом, которым его установили.
-- **Ошибка чтения cookies.** Проверьте имя профиля и вход в YouTube Music. Чтобы проверить скачивание без авторизации, снимите флажок **Использовать вход в YouTube**.
+- **The local downloader exited without responding.** Run the installer again for your browser. If the issue persists, restart the browser and compare the extension ID on the extensions page with the ID printed by the installer.
+- **The format list failed to load.** Check that the track opens in YouTube Music and update `yt-dlp` using the same method you used to install it.
+- **Cookie access failed.** Check your profile name and YouTube Music sign-in. Turn off **Use signed-in YouTube session** to test downloads without signing in.
 
-## Структура проекта
+## Project structure
 
-| Путь | Назначение |
+| Path | Purpose |
 |---|---|
-| `extension/` | Интерфейс расширения Manifest V3 и обмен сообщениями с загрузчиком |
-| `install.py` | Регистрация локального загрузчика для выбранного браузера |
-| `host.py` | Получение списка форматов, скачивание и обработка аудио |
+| `extension/` | Manifest V3 extension UI and messaging code |
+| `install.py` | Registers the local downloader for the selected browser |
+| `host.py` | Lists formats, downloads tracks, and processes audio |
 
-Связь между браузером и загрузчиком идёт через [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
+The browser communicates with the local downloader through Native Messaging. [Chrome extension documentation](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)

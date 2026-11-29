@@ -1,0 +1,270 @@
+{
+  "action_title": {
+    "message": "Скачать трек с YouTube Music"
+  },
+  "checking_formats": {
+    "message": "Проверяем доступные форматы…"
+  },
+  "checking_tab": {
+    "message": "Проверяем текущую вкладку…"
+  },
+  "choose_format": {
+    "message": "Выбрать формат ↓"
+  },
+  "cover_copy_suffix": {
+    "description": "Existing filename suffix used by the downloader to detect duplicates. Keep the text unchanged.",
+    "message": " (с обложкой)"
+  },
+  "cover_title": {
+    "message": "Обложка альбома"
+  },
+  "current_track": {
+    "message": "Текущий трек"
+  },
+  "download_busy": {
+    "message": "Дождитесь завершения текущей загрузки."
+  },
+  "download_failed": {
+    "message": "Не удалось скачать трек"
+  },
+  "download_folder": {
+    "message": "Загрузки / YouTube Music"
+  },
+  "download_start_failed": {
+    "message": "Не удалось начать скачивание"
+  },
+  "download_track": {
+    "message": "Скачать трек"
+  },
+  "downloading": {
+    "message": "Скачиваем…"
+  },
+  "downloading_audio": {
+    "message": "Скачиваем аудио"
+  },
+  "downloading_mp3": {
+    "message": "Скачиваем и конвертируем в MP3"
+  },
+  "downloading_row": {
+    "message": "Скачиваем"
+  },
+  "extension_description": {
+    "message": "Скачивайте треки с YouTube Music в исходном формате или в MP3."
+  },
+  "extension_name": {
+    "message": "YouTube Music Downloader"
+  },
+  "file_exists": {
+    "message": "Файл уже существует"
+  },
+  "file_saved": {
+    "message": "Файл сохранён"
+  },
+  "file_with_cover": {
+    "message": "$FILENAME$ · с обложкой",
+    "placeholders": {
+      "filename": {
+        "content": "$1"
+      }
+    }
+  },
+  "format_m4a": {
+    "message": "M4A (AAC)"
+  },
+  "format_menu_label": {
+    "message": "Формат скачивания"
+  },
+  "format_mp3": {
+    "message": "MP3 высокого качества"
+  },
+  "format_mp3_summary": {
+    "message": "С перекодированием · VBR V0"
+  },
+  "format_no_reencoding": {
+    "message": "Без перекодирования"
+  },
+  "format_opus": {
+    "message": "Opus (.opus)"
+  },
+  "format_original": {
+    "message": "Исходное аудио"
+  },
+  "format_original_summary": {
+    "message": "Лучший доступный аудиопоток"
+  },
+  "host_audio_prepare_timeout": {
+    "message": "Подготовка аудиофайла заняла больше двух минут."
+  },
+  "host_cover_embed_timeout": {
+    "message": "Не удалось встроить обложку за отведённое время."
+  },
+  "host_cover_prepare_timeout": {
+    "message": "Не удалось подготовить обложку за отведённое время."
+  },
+  "host_cover_probe_timeout": {
+    "message": "Не удалось проверить обложку за отведённое время."
+  },
+  "host_destination_in_use": {
+    "message": "Путь назначения уже занят ({filename})."
+  },
+  "host_download_timeout": {
+    "message": "Скачивание заняло больше 10 минут."
+  },
+  "host_formats_timeout": {
+    "message": "YouTube слишком долго возвращает список доступных форматов."
+  },
+  "host_incomplete_header": {
+    "message": "Получен неполный заголовок сообщения от браузера."
+  },
+  "host_incomplete_message": {
+    "message": "Получено неполное сообщение от браузера."
+  },
+  "host_invalid_message": {
+    "message": "Получено некорректное сообщение от браузера."
+  },
+  "host_invalid_size": {
+    "message": "Недопустимый размер сообщения от браузера."
+  },
+  "host_missing_output_file": {
+    "message": "Готовый аудиофайл не найден."
+  },
+  "host_missing_reported_path": {
+    "message": "yt-dlp не сообщил путь к готовому файлу."
+  },
+  "host_mp3_conversion_failed": {
+    "message": "Не удалось преобразовать скачанный файл в MP3."
+  },
+  "host_no_audio_streams": {
+    "message": "YouTube не вернул доступных аудиопотоков."
+  },
+  "host_no_response": {
+    "message": "Локальный загрузчик завершился без ответа."
+  },
+  "host_reinstall_browser": {
+    "message": "Повторно запустите установщик для своего браузера."
+  },
+  "host_tool_failed": {
+    "message": "Команда {tool} завершилась с ошибкой."
+  },
+  "host_tool_missing": {
+    "message": "Команда {tool} не найдена. Переустановите локальный загрузчик."
+  },
+  "host_unknown_operation": {
+    "message": "Неизвестная операция."
+  },
+  "host_update_error": {
+    "message": "$INSTRUCTION$ $ERROR$",
+    "placeholders": {
+      "error": {
+        "content": "$2"
+      },
+      "instruction": {
+        "content": "$1"
+      }
+    }
+  },
+  "installer_description": {
+    "message": "Регистрирует локальный загрузчик для расширения Chromium."
+  },
+  "installer_extension_id": {
+    "message": "ID расширения: {identifier}"
+  },
+  "installer_failed": {
+    "message": "Ошибка установки: {error}"
+  },
+  "installer_installed": {
+    "message": "Локальный загрузчик установлен для браузера {browser}."
+  },
+  "installer_invalid_profile": {
+    "message": "Укажите «Default» или имя вида «Profile 2»."
+  },
+  "installer_load_extension": {
+    "message": "Загрузите распакованное расширение из папки {path}."
+  },
+  "installer_missing_commands": {
+    "message": "В переменной PATH не найдены команды: {commands}"
+  },
+  "installer_supported_systems": {
+    "message": "Установщик поддерживает Windows, macOS и Linux."
+  },
+  "installer_windows_check_failed": {
+    "message": "Проверка локального загрузчика на Windows не прошла. {detail}"
+  },
+  "installer_windows_check_passed": {
+    "message": "Локальный загрузчик прошёл проверку запуска на Windows."
+  },
+  "installer_windows_start_failed": {
+    "message": "Не удалось запустить локальный загрузчик на Windows. {error}"
+  },
+  "interface_language": {
+    "message": "ru"
+  },
+  "invalid_download_options": {
+    "message": "Некорректные параметры скачивания."
+  },
+  "invalid_track_id": {
+    "message": "Некорректный идентификатор трека."
+  },
+  "no_formats": {
+    "message": "Нет доступных форматов для скачивания."
+  },
+  "original_format_detail": {
+    "message": "$CODEC$ · $CONTAINER$ · без перекодирования",
+    "placeholders": {
+      "codec": {
+        "content": "$1"
+      },
+      "container": {
+        "content": "$2"
+      }
+    }
+  },
+  "playlist_hint": {
+    "message": "В плейлисте нажмите кнопку скачивания рядом с троеточием."
+  },
+  "popup_open_failed": {
+    "message": "Не удалось открыть расширение"
+  },
+  "refresh_tab_after_update": {
+    "message": "Обновите вкладку YouTube Music после обновления расширения."
+  },
+  "service_name": {
+    "message": "YouTube Music"
+  },
+  "session_note": {
+    "message": "yt-dlp читает файлы cookie из профиля браузера на этом компьютере."
+  },
+  "settings_save_failed": {
+    "message": "Не удалось сохранить настройки"
+  },
+  "square_cover_copy_suffix": {
+    "description": "Existing filename suffix used by the downloader to detect duplicates. Keep the text unchanged.",
+    "message": " (квадратная обложка)"
+  },
+  "track_fallback": {
+    "message": "Трек YouTube Music"
+  },
+  "track_id_missing": {
+    "message": "Не удалось определить трек."
+  },
+  "track_status_detail": {
+    "message": "$LABEL$. $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$2"
+      },
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "unexpected_download_error": {
+    "message": "В локальном загрузчике произошла непредвиденная ошибка."
+  },
+  "update_host": {
+    "message": "Запустите install.py из обновлённой папки проекта."
+  },
+  "use_session": {
+    "message": "Использовать вход в YouTube"
+  }
+}

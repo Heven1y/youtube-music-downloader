@@ -27,7 +27,7 @@
 
   function paint(button, state, label, detail = "") {
     button.dataset.state = state;
-    button.title = detail ? `${label}. ${detail}` : label;
+    button.title = detail ? chrome.i18n.getMessage("track_status_detail", [label, detail]) : label;
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-busy", String(state === "running"));
     button.setAttribute("aria-disabled", String(state === "running"));
@@ -41,7 +41,7 @@
     delete button.dataset.ytmdRequest;
     paint(button, job.phase, job.label, job.detail);
     if (job.phase === "error") showError(button.title);
-    const timer = setTimeout(() => paint(button, "idle", "Скачать трек"), 5000);
+    const timer = setTimeout(() => paint(button, "idle", chrome.i18n.getMessage("download_track")), 5000);
     resetTimers.set(button, timer);
   }
 
@@ -49,20 +49,20 @@
     if (!button.isConnected || button.dataset.state === "running") return;
     clearTimeout(resetTimers.get(button));
     requests.set(requestId, button);
-    paint(button, "running", "Скачивается");
+    paint(button, "running", chrome.i18n.getMessage("downloading_row"));
     try {
       const response = await chrome.runtime.sendMessage({
         type: "download-row", requestId, ...track, audioFormat, useSession,
       });
       if (!response?.accepted) {
-        finish(requestId, { phase: "error", label: "Не удалось начать", detail: response?.detail });
+        finish(requestId, { phase: "error", label: chrome.i18n.getMessage("download_start_failed"), detail: response?.detail });
       }
     } catch (error) {
       finish(requestId, {
         phase: "error",
-        label: "Не удалось начать",
+        label: chrome.i18n.getMessage("download_start_failed"),
         detail: /context invalidated/i.test(error.message)
-          ? "Обновите вкладку YouTube Music после обновления расширения."
+          ? chrome.i18n.getMessage("refresh_tab_after_update")
           : error.message,
       });
     }
@@ -115,7 +115,7 @@
     button.type = "button";
     button.className = "ytmd-download-track";
     button.setAttribute("aria-expanded", "false");
-    paint(button, "idle", "Скачать трек");
+    paint(button, "idle", chrome.i18n.getMessage("download_track"));
 
     for (const type of ["pointerdown", "mousedown", "keydown", "keyup", "dblclick"]) {
       button.addEventListener(type, (event) => event.stopPropagation());

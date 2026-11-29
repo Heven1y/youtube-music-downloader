@@ -4,6 +4,7 @@ import argparse
 from base64 import b64decode
 from hashlib import sha256
 import json
+import locale
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,8 @@ import struct
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
+
+from host import SOURCE_LOCALES, SUPPORTED_LANGUAGES, installed_catalog_name, message, set_language
 
 
 ROOT = Path(__file__).resolve().parent
@@ -49,7 +52,7 @@ def write_file(path, data, mode=0o644):
 
 def browser_profile(value):
     if not re.fullmatch(r"Default|Profile [0-9]+", value):
-        raise argparse.ArgumentTypeError('Укажите "Default" или имя вида "Profile 2".')
+        raise argparse.ArgumentTypeError(message("installer_invalid_profile"))
     return value
 
 
@@ -83,7 +86,7 @@ def check_windows_launcher(launcher):
             cwd=launcher.parent, input=frame, capture_output=True, timeout=15,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise RuntimeError(f"Не удалось запустить локальную программу в Windows. {error}") from error
+        raise RuntimeError(message("installer_windows_start_failed", error=error)) from error
     if result.returncode == 0 and len(result.stdout) >= 4:
         size, = struct.unpack("=I", result.stdout[:4])
         reply = result.stdout[4:]
@@ -93,7 +96,7 @@ def check_windows_launcher(launcher):
         except ValueError:
             pass
     detail = result.stderr.decode("utf-8", errors="replace").strip()
-    raise RuntimeError(f"Проверка локальной программы в Windows не прошла. {detail[-350:]}".rstrip())
+    raise RuntimeError(message("installer_windows_check_failed", detail=detail[-350:]).rstrip())
 
 
 def register_windows(browser, manifest_path):
@@ -121,17 +124,20 @@ def install(browser, cookie_profile=None):
         host_dir = local_data / "YouTube Music Downloader"
         profile = host_dir / browser
     else:
-        raise RuntimeError("Установщик поддерживает Windows, macOS и Linux.")
+        raise RuntimeError(message("installer_supported_systems"))
 
     commands = {name: shutil.which(name) for name in ("yt-dlp", "ffmpeg", "ffprobe", "deno")}
     missing = [name for name, path in commands.items() if path is None]
     if missing:
-        raise RuntimeError("В PATH отсутствуют программы: " + ", ".join(missing))
+        raise RuntimeError(message("installer_missing_commands", commands=", ".join(missing)))
 
     # Browsers can inherit a different PATH from the terminal used for installation.
     binary_dirs = list(dict.fromkeys(str(Path(path).absolute().parent) for path in commands.values()))
     host = host_dir / "host.py"
     cookie_source = f"{browser}:{cookie_profile}" if cookie_profile else browser
+    for code in SUPPORTED_LANGUAGES:
+        catalog = SOURCE_LOCALES / code / "messages.json"
+        write_file(host_dir / installed_catalog_name(code), catalog.read_bytes())
     write_file(host, (ROOT / "host.py").read_bytes())
     if sys.platform == "win32":
         launcher = windows_launcher(host_dir, browser, cookie_source, binary_dirs)
@@ -151,7 +157,7 @@ def install(browser, cookie_profile=None):
     identifier = extension_id()
     manifest = {
         "name": HOST_NAME,
-        "description": "YouTube Music Downloader",
+        "description": message("extension_name"),
         "path": str(launcher),
         "type": "stdio",
         "allowed_origins": [f"chrome-extension://{identifier}/"],
@@ -160,19 +166,20 @@ def install(browser, cookie_profile=None):
     write_file(manifest_path, (json.dumps(manifest, indent=2) + "\n").encode("utf-8"))
     if sys.platform == "win32":
         register_windows(browser, manifest_path)
-        print("Проверка локальной программы в Windows прошла.")
+        print(message("installer_windows_check_passed"))
 
-    print(f"Локальная программа установлена для {browser}.")
-    print(f"Загрузите распакованное расширение из папки: {ROOT / 'extension'}")
-    print(f"ID расширения: {identifier}")
+    print(message("installer_installed", browser=browser))
+    print(message("installer_load_extension", path=ROOT / "extension"))
+    print(message("installer_extension_id", identifier=identifier))
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    set_language(locale.getlocale()[0])
+    parser = argparse.ArgumentParser(description=message("installer_description"))
     parser.add_argument("--browser", choices=BROWSERS, default="chrome")
     parser.add_argument("--profile", type=browser_profile)
     args = parser.parse_args()
     try:
         install(args.browser, args.profile)
     except (OSError, RuntimeError) as error:
-        parser.exit(1, f"Ошибка установки: {error}\n")
+        parser.exit(1, message("installer_failed", error=error) + "\n")

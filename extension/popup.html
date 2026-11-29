@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YouTube Music Downloader</title>
+  <title data-i18n="extension_name"></title>
   <link rel="stylesheet" href="popup.css">
   <link rel="stylesheet" href="format-menu.css">
   <script defer src="format-menu.js"></script>
@@ -12,18 +12,18 @@
 <body>
   <header>
     <img src="icons/48.png" width="40" height="40" alt="">
-    <h1>YouTube Music</h1>
+    <h1 data-i18n="service_name"></h1>
   </header>
   <main>
-    <p id="track" class="track">Проверяю вкладку…</p>
+    <p id="track" class="track" data-i18n="checking_tab"></p>
     <label class="session">
       <input type="checkbox" id="use-session" aria-describedby="session-note">
-      Использовать вход в YouTube
+      <span data-i18n="use_session"></span>
     </label>
-    <p id="session-note" class="session-note">yt-dlp читает cookies профиля браузера на этом компьютере.</p>
-    <button id="download" type="button" aria-expanded="false" disabled>Выбрать формат ↓</button>
+    <p id="session-note" class="session-note" data-i18n="session_note"></p>
+    <button id="download" type="button" aria-expanded="false" disabled></button>
     <div id="formats"></div>
-    <p class="folder">Загрузки / YouTube Music</p>
+    <p class="folder" data-i18n="download_folder"></p>
     <section id="job" class="job" aria-live="polite" hidden>
       <p id="status"></p>
       <p id="detail"></p>
