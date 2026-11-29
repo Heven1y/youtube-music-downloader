@@ -1,0 +1,320 @@
+"""Native messaging host for the YouTube Music Downloader extension."""
+
+from base64 import b64encode
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+MESSAGE_HEADER = struct.Struct("=I")
+MAX_REQUEST_SIZE = 4096
+NATIVE_FORMATS = {
+    "opus": ("bestaudio[acodec=opus]", ".opus"),
+    "m4a": ("bestaudio[acodec^=mp4a]/bestaudio[acodec^=aac]", ".m4a"),
+}
+COVER_FORMATS = {".mp3", ".m4a", ".opus"}
+
+
+def read_request():
+    stream = sys.stdin.buffer
+    header = stream.read(MESSAGE_HEADER.size)
+    if not header:
+        return None
+    if len(header) != MESSAGE_HEADER.size:
+        raise ValueError("Неполный заголовок сообщения от браузера.")
+
+    size, = MESSAGE_HEADER.unpack(header)
+    if not 0 < size <= MAX_REQUEST_SIZE:
+        raise ValueError("Недопустимый размер сообщения от браузера.")
+    raw = stream.read(size)
+    if len(raw) != size:
+        raise ValueError("Неполное сообщение от браузера.")
+    try:
+        request = json.loads(raw)
+    except (ValueError, UnicodeError) as error:
+        raise ValueError("Некорректное сообщение от браузера.") from error
+    if not isinstance(request, dict):
+        raise ValueError("Некорректное сообщение от браузера.")
+    return request
+
+
+def send_result(result):
+    body = json.dumps(result, ensure_ascii=False).encode("utf-8")
+    stream = sys.stdout.buffer
+    stream.write(MESSAGE_HEADER.pack(len(body)))
+    stream.write(body)
+    stream.flush()
+
+
+def prepare_windows():
+    import msvcrt
+
+    msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+    msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+    binary_dirs = json.loads(Path(__file__).with_name("windows-path.json").read_text(encoding="ascii"))
+    os.environ["PATH"] = os.pathsep.join([*binary_dirs, os.environ.get("PATH", "")])
+
+
+def track_command(video_id, use_session):
+    if not isinstance(video_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+        raise ValueError("Некорректный идентификатор трека.")
+    if not isinstance(use_session, bool):
+        raise ValueError("Некорректные параметры загрузки.")
+    command = [
+        "yt-dlp", "--ignore-config", "--no-plugin-dirs", "--no-playlist",
+        "--no-progress", "--socket-timeout", "25", "--retries", "2",
+    ]
+    if use_session:
+        cookie_source = sys.argv[1] if len(sys.argv) > 1 else ""
+        if not re.fullmatch(r"(chrome|chromium|edge)(:(Default|Profile [0-9]+))?", cookie_source):
+            raise RuntimeError("Повторите установку для своего браузера.")
+        command += ["--cookies-from-browser", cookie_source]
+    return command, ["--", f"https://music.youtube.com/watch?v={video_id}"]
+
+
+def run_tool(command, timeout, timeout_message):
+    try:
+        result = subprocess.run(
+            command, stdin=subprocess.DEVNULL, capture_output=True,
+            encoding="utf-8", errors="replace", timeout=timeout,
+        )
+    except FileNotFoundError as error:
+        raise RuntimeError(f"Команда {command[0]} недоступна. Повторите установку.") from error
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(timeout_message) from error
+    if result.returncode != 0:
+        lines = result.stderr.strip().splitlines()
+        errors = [line for line in lines if line.startswith("ERROR:")]
+        detail = errors or lines
+        raise RuntimeError(detail[-1][-600:] if detail else f"Ошибка {command[0]}.")
+    return result.stdout
+
+
+def list_formats(video_id, use_session):
+    command, url = track_command(video_id, use_session)
+    response = run_tool(
+        command + ["--simulate", "--dump-single-json", "--format", "bestaudio/best"] + url,
+        70, "YouTube слишком долго возвращает список форматов.",
+    )
+    info = json.loads(response.strip().rsplit("\n", 1)[-1])
+    formats = info.get("formats") or []
+    audio_only = [
+        item for item in formats
+        if item.get("vcodec") == "none" and item.get("acodec") not in (None, "none")
+        and item.get("has_drm") is not True
+    ]
+    choices = []
+    if audio_only:
+        # yt-dlp reports the selected audio format at the top level.
+        codec = str(info.get("acodec") or "").split(".")[0]
+        container = str(info.get("ext") or "")
+        choices.append({
+            "id": "original",
+            "codec": "aac" if codec == "mp4a" else codec[:12],
+            "container": container[:12],
+        })
+    if any(item["acodec"] == "opus" for item in audio_only):
+        choices.append({"id": "opus"})
+    if any(item["acodec"].startswith(("mp4a", "aac")) for item in audio_only):
+        choices.append({"id": "m4a"})
+    if any(item.get("acodec") not in (None, "none") and item.get("has_drm") is not True for item in formats):
+        choices.append({"id": "mp3"})
+    if not choices:
+        raise RuntimeError("YouTube не вернул доступных аудиопотоков.")
+    return {"formats": choices}
+
+
+def image_streams(path):
+    response = run_tool(
+        ["ffprobe", "-v", "error", "-select_streams", "v", "-show_streams", "-of", "json", str(path)],
+        15, "Проверка обложки заняла слишком много времени.",
+    )
+    return json.loads(response).get("streams", [])
+
+
+def attach_cover(source, thumbnail):
+    image = source.with_name("artwork.jpg")
+    run_tool(
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(thumbnail),
+         "-vf", "crop='min(iw,ih)':'min(iw,ih)':exact=1,scale=600:600,setsar=1",
+         "-frames:v", "1", "-q:v", "4", str(image)],
+        25, "Подготовка обложки заняла слишком много времени.",
+    )
+
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(source)]
+    if source.suffix == ".opus":
+        # Ogg Opus stores cover art in a Vorbis comment containing a FLAC picture block.
+        image_data = image.read_bytes()
+        dimensions = image_streams(image)[0]
+        mime = b"image/jpeg"
+        picture = (
+            struct.pack(">II", 3, len(mime)) + mime
+            + struct.pack(">IIIIII", 0, dimensions["width"], dimensions["height"], 24, 0, len(image_data))
+            + image_data
+        )
+        metadata = source.with_name("artwork.ffmeta")
+        metadata.write_bytes(b";FFMETADATA1\nMETADATA_BLOCK_PICTURE=" + b64encode(picture) + b"\n")
+        command += [
+            "-f", "ffmetadata", "-i", str(metadata), "-map", "0:a:0", "-map_metadata", "0",
+            "-map_metadata:s:a:0", "0:s:a:0", "-map_metadata:s:a:0", "1:g", "-c:a", "copy",
+        ]
+    else:
+        command += [
+            "-i", str(image), "-map", "0:a:0", "-map", "1:v:0", "-map_metadata", "0",
+            "-c", "copy", "-disposition:v:0", "attached_pic",
+            "-metadata:s:v:0", "title=Album cover", "-metadata:s:v:0", "comment=Cover (front)",
+        ]
+        if source.suffix == ".mp3":
+            command += ["-id3v2_version", "3"]
+
+    tagged = source.with_name("with-artwork" + source.suffix)
+    run_tool(command + [str(tagged)], 40, "Добавление обложки заняло слишком много времени.")
+    tagged.replace(source)
+
+
+def cover_shape(path):
+    try:
+        for stream in image_streams(path):
+            if stream.get("disposition", {}).get("attached_pic"):
+                width, height = stream.get("width"), stream.get("height")
+                if width and height:
+                    return "square" if width == height else "rectangle"
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return None
+
+
+def save_download(source, destination):
+    try:
+        if sys.platform == "win32":
+            source.rename(destination)
+        else:
+            os.link(source, destination)
+    except FileExistsError as error:
+        if destination.is_symlink() or not destination.is_file():
+            raise RuntimeError(f"Путь уже занят: {destination.name}") from error
+        return True
+    return False
+
+
+def download_track(video_id, audio_format, use_session, legacy=False):
+    if audio_format not in ("mp3", "original", *NATIVE_FORMATS):
+        raise ValueError("Некорректные параметры загрузки.")
+    command, url = track_command(video_id, use_session)
+
+    selector, extension = NATIVE_FORMATS.get(audio_format, ("bestaudio", None))
+    extra = " [%(format_id)s]" if use_session or audio_format != "mp3" else ""
+    options = []
+    if audio_format == "mp3":
+        selector, extension = "bestaudio/best", ".mp3"
+        options = ["--extract-audio", "--audio-format", "mp3", "--audio-quality", "192K" if legacy else "0"]
+        if not legacy:
+            extra += " [V0]"
+    elif not legacy:
+        extra = " [source-%(format_id)s]" if audio_format == "original" else " [%(format_id)s]"
+    if not legacy or audio_format == "mp3":
+        options.append("--embed-metadata")
+    if not legacy:
+        options += ["--write-thumbnail", "--output", "thumbnail:artwork/cover.%(ext)s"]
+
+    output = Path.home() / "Downloads" / "YouTube Music"
+    output.mkdir(parents=True, exist_ok=True)
+
+    with TemporaryDirectory(prefix=".pending-", dir=output) as directory:
+        staging = Path(directory).resolve()
+        args = [
+            "--no-simulate",
+            "--fragment-retries", "2",
+            "--format", selector,
+            *options,
+            "--paths", str(staging),
+            "--output", f"%(title).150B [%(id)s]{extra}.%(ext)s",
+            "--print", "after_move:%(filepath)j",
+        ]
+        response = run_tool(command + args + url, 600, "Загрузка заняла больше 10 минут.")
+        try:
+            source = Path(json.loads(response.strip().rsplit("\n", 1)[-1])).resolve()
+        except (ValueError, TypeError) as error:
+            raise RuntimeError("yt-dlp не сообщил путь к готовому файлу.") from error
+
+        if source.parent != staging or not source.is_file():
+            raise RuntimeError("Готовый аудиофайл не найден.")
+        if audio_format == "mp3" and source.suffix != ".mp3":
+            raise RuntimeError("Скачанный файл не удалось преобразовать в MP3.")
+        if audio_format in NATIVE_FORMATS and source.suffix != extension:
+            target = source.with_suffix(extension)
+            run_tool(
+                ["ffmpeg", "-nostdin", "-v", "error", "-i", str(source), "-map", "0:a:0",
+                 "-map_metadata", "0", "-c:a", "copy", str(target)],
+                120, "Подготовка аудиофайла заняла больше двух минут.",
+            )
+            source = target
+
+        cover_embedded = False
+        thumbnail = next((staging / "artwork").glob("cover.*"), None)
+        if thumbnail and source.suffix in COVER_FORMATS:
+            try:
+                attach_cover(source, thumbnail)
+                cover_embedded = True
+            except (OSError, RuntimeError, ValueError, IndexError, KeyError):
+                # An unavailable or unreadable thumbnail should not prevent saving the audio.
+                pass
+
+        destination = output / source.name
+        exists = save_download(source, destination)
+        if exists and cover_embedded:
+            shape = cover_shape(destination)
+            if shape is None:
+                destination = destination.with_stem(destination.stem + " (с обложкой)")
+                exists = save_download(source, destination)
+                if exists:
+                    shape = cover_shape(destination)
+            if exists and shape != "square":
+                destination = output / source.with_stem(source.stem + " (квадратная обложка)").name
+                exists = save_download(source, destination)
+                cover_embedded = not exists or cover_shape(destination) is not None
+
+        result = {"filename": destination.name}
+        if exists:
+            result["alreadyExists"] = True
+        if cover_embedded:
+            result["coverEmbedded"] = True
+        return result
+
+
+def main():
+    protocol = 2
+    try:
+        if sys.platform == "win32":
+            prepare_windows()
+        request = read_request()
+        if request is not None:
+            operation = request.get("operation")
+            if operation is None:
+                result = download_track(
+                    request.get("trackId", request.get("videoId")),
+                    request.get("audioFormat", "mp3"), request.get("useSession", False), legacy=True,
+                )
+            else:
+                protocol = 3
+                video_id, use_session = request.get("mediaId"), request.get("useSession")
+                if operation == "formats":
+                    result = list_formats(video_id, use_session)
+                elif operation == "download":
+                    result = download_track(video_id, request.get("audioFormat"), use_session)
+                elif operation == "ping":
+                    result = {}
+                else:
+                    raise ValueError("Неизвестная операция.")
+            send_result({"protocol": protocol, "ok": True, **result})
+    except (ValueError, OSError, RuntimeError) as error:
+        send_result({"protocol": protocol, "ok": False, "error": str(error)[-600:]})
+
+
+if __name__ == "__main__":
+    main()
