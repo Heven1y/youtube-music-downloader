@@ -284,5 +284,29 @@
   },
   "use_session": {
     "message": "Use signed-in YouTube session"
+  },
+  "windows_desktop_missing": {
+    "message": "Could not locate the Windows Desktop."
+  },
+  "windows_extension_folder_conflict": {
+    "message": "A different item already exists at {path}. Move it before installing."
+  },
+  "windows_open_extensions_manually": {
+    "message": "Open your browser’s Extensions page and load {path} as an unpacked extension."
+  },
+  "windows_recycle_failed": {
+    "message": "Some files could not be moved to the Recycle Bin. Close the browser and try again."
+  },
+  "windows_setup_ready": {
+    "message": "The downloader is installed. In the browser, enable Developer mode, click Load unpacked, and select {path}.\n\nOpen the browser’s Extensions page now?"
+  },
+  "windows_uninstall_done": {
+    "message": "Installed files were moved to the Recycle Bin. If the extension is still listed in your browser, click Remove on its Extensions page."
+  },
+  "windows_uninstall_failed": {
+    "message": "Uninstallation failed: {error}"
+  },
+  "windows_uninstall_prompt": {
+    "message": "Remove the local downloader, browser registrations, and the installed extension? Your download folder will be kept."
   }
 }

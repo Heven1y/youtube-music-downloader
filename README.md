@@ -21,13 +21,13 @@ winget install --source winget --exact --id DenoLand.Deno
 
 If `Gyan.FFmpeg` is unavailable for your architecture, install `BtbN.FFmpeg.GPL.Shared` for FFmpeg and FFprobe on x64 or ARM64.
 
-Reopen PowerShell, go to the project folder, and run the installer. The example uses Edge.
+Reopen PowerShell, go to the project folder, and run the installer.
 
 ```powershell
-py -3.13 .\install.py --browser edge
+py -3.13 .\install.py
 ```
 
-The installer checks that the local downloader starts and registers it for your Windows user account. If `py` is unavailable, run `python --version` to check your installation, then run `python .\install.py --browser edge`.
+The installer checks that the local downloader starts and registers it for your Windows user account. If `py` is unavailable, run `python --version` to check your installation, then run `python .\install.py`.
 
 Files are saved to `%USERPROFILE%\Downloads\YouTube Music`.
 
@@ -37,7 +37,7 @@ Install the dependencies with Homebrew and run the installer from the project fo
 
 ```sh
 brew install yt-dlp ffmpeg python
-python3 install.py --browser edge
+python3 install.py
 ```
 
 Files are saved to `~/Downloads/YouTube Music`.
@@ -47,14 +47,14 @@ Files are saved to `~/Downloads/YouTube Music`.
 Install `python3`, a current version of `yt-dlp` with its EJS components, `deno`, `ffmpeg`, and `ffprobe`. Check that these commands are available in your terminal. [yt-dlp EJS setup guide](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
 
 ```sh
-python3 install.py --browser chromium
+python3 install.py
 ```
 
 The installer uses the default directories for stable browser releases. Files are saved to `~/Downloads/YouTube Music`.
 
 ### Load the extension in your browser
 
-Pass the `--browser` value for the browser where you want to use the extension.
+By default, the installer registers the local downloader for Chrome, Edge, and Chromium. To register only one browser, pass its value with `--browser`. The installer applies `--profile` to each browser it registers.
 
 | Browser | Argument | Extensions page |
 |---|---|---|
@@ -109,3 +109,41 @@ On macOS, if you grant one-time Keychain access, the system may prompt you twice
 | `host.py` | Lists formats, downloads tracks, and processes audio |
 
 The browser communicates with the local downloader through Native Messaging. [Chrome extension documentation](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging)
+
+## macOS installer for Apple Silicon
+
+On an Apple Silicon Mac with Xcode Command Line Tools, build the ZIP with
+`sh packaging/macos/build.sh dist`. The build verifies the checksums of the
+Python and Deno binaries, the yt-dlp zipapp, and the FFmpeg and LAME source
+archives. The yt-dlp zipapp runs with the included Python.
+It compiles FFmpeg and FFprobe with MP3 support. The ZIP contains locally signed
+installer and uninstaller apps. The installer uses the included tools.
+It registers the downloader for all three browsers and puts the extension in
+`YouTube Music Downloader Extension` on your Desktop. After installation,
+**Open Browser Extensions** opens the extensions page in a supported browser
+and copies the extension folder path for **Load unpacked**.
+
+Run **Uninstall YouTube Music Downloader** to move the installed extension,
+local downloader and its browser registrations to the Trash. If the browser
+still lists the extension, remove it from the browser’s extensions page.
+
+To build without downloading again, pass a second argument pointing to a
+relocatable runtime directory containing `bin/python3`, `bin/yt-dlp`,
+`bin/ffmpeg`, `bin/ffprobe`, and `bin/deno`, together with their libraries.
+Use a runtime built for the target Mac. For public distribution, the installer
+also needs Developer ID signing and notarization.
+
+## Windows x64 package
+
+Build the ZIP with `python3 packaging/windows/build.py dist` on a machine with
+Python. The build verifies and packages pinned releases of Python, yt-dlp,
+FFmpeg, FFprobe, and Deno. On Windows, extract the entire ZIP and double-click
+**Install.cmd**. It registers the local downloader for Chrome, Edge, and
+Chromium and puts **YouTube Music Downloader Extension** on your Desktop.
+Load that folder from your browser’s extensions page.
+
+To remove the installed files and registrations, double-click
+**Uninstall.cmd** from the extracted package. If your browser still lists
+the extension, remove it on its extensions page.
+
+Linux uses the manual installation described above.

@@ -116,20 +116,25 @@ def track_command(video_id, use_session):
 
 
 def run_tool(command, timeout, timeout_message):
+    tool = command[0]
+    if sys.platform == "win32" and tool == "yt-dlp":
+        zipapp = Path(sys.executable).parent / "bin" / "yt-dlp.pyz"
+        if zipapp.is_file():
+            command = [sys.executable, "-I", "-X", "utf8", str(zipapp), *command[1:]]
     try:
         result = subprocess.run(
             command, stdin=subprocess.DEVNULL, capture_output=True,
             encoding="utf-8", errors="replace", timeout=timeout,
         )
     except FileNotFoundError as error:
-        raise RuntimeError(message("host_tool_missing", tool=command[0])) from error
+        raise RuntimeError(message("host_tool_missing", tool=tool)) from error
     except subprocess.TimeoutExpired as error:
         raise RuntimeError(timeout_message) from error
     if result.returncode != 0:
         lines = result.stderr.strip().splitlines()
         errors = [line for line in lines if line.startswith("ERROR:")]
         detail = errors or lines
-        raise RuntimeError(detail[-1][-600:] if detail else message("host_tool_failed", tool=command[0]))
+        raise RuntimeError(detail[-1][-600:] if detail else message("host_tool_failed", tool=tool))
     return result.stdout
 
 

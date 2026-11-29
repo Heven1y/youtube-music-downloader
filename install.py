@@ -56,19 +56,13 @@ def browser_profile(value):
     return value
 
 
-def windows_launcher(host_dir, browser, cookie_source, binary_dirs):
-    import venv
-
-    runtime = host_dir / "runtime"
-    venv.EnvBuilder(with_pip=False).create(runtime)
-    write_file(host_dir / "windows-path.json", json.dumps(binary_dirs).encode("ascii"))
-
+def windows_launcher(host_dir, browser, cookie_source, python):
     # Keep the batch file ASCII. cmd expands the install directory from its Unicode path.
     launcher = host_dir / f"launch-{browser}.bat"
     script = (
         "@echo off\r\n"
         "setlocal DisableDelayedExpansion\r\n"
-        f'"%~dp0runtime\\Scripts\\python.exe" -I -X utf8 "%~dp0host.py" "{cookie_source}" %*\r\n'
+        f'"%~dp0{python.relative_to(host_dir)}" -I -X utf8 "%~dp0host.py" "{cookie_source}"\r\n'
         "exit /b %errorlevel%\r\n"
     )
     write_file(launcher, script.encode("ascii"))
@@ -84,6 +78,7 @@ def check_windows_launcher(launcher):
         result = subprocess.run(
             [str(cmd), "/d", "/c", ".\\" + launcher.name],
             cwd=launcher.parent, input=frame, capture_output=True, timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise RuntimeError(message("installer_windows_start_failed", error=error)) from error
@@ -99,76 +94,102 @@ def check_windows_launcher(launcher):
     raise RuntimeError(message("installer_windows_check_failed", detail=detail[-350:]).rstrip())
 
 
+def windows_registration_key(browser):
+    return rf"Software\{WINDOWS_BROWSERS[browser]}\NativeMessagingHosts\{HOST_NAME}"
+
+
+def windows_host_directory():
+    local_data = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+    return Path(local_data) / "YouTube Music Downloader"
+
+
 def register_windows(browser, manifest_path):
     import winreg
 
-    path = rf"Software\{WINDOWS_BROWSERS[browser]}\NativeMessagingHosts\{HOST_NAME}"
+    path = windows_registration_key(browser)
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, path) as key:
         winreg.SetValueEx(key, "", 0, winreg.REG_SZ, str(manifest_path))
 
 
-def install(browser, cookie_profile=None):
+def install(browser=None, cookie_profile=None, *, windows_runtime=None):
     home = Path.home()
-    mac_profile, linux_profile = BROWSERS[browser]
+    browsers = (browser,) if browser else BROWSERS
     if sys.platform == "darwin":
         support = home / "Library" / "Application Support"
-        profile = support / mac_profile
         host_dir = support / "YouTube Music Downloader"
+        profiles = {name: support / paths[0] for name, paths in BROWSERS.items()}
     elif sys.platform.startswith("linux"):
         config = os.environ.get("CHROME_CONFIG_HOME") or os.environ.get("XDG_CONFIG_HOME")
-        profile = Path(config or home / ".config") / linux_profile
+        support = Path(config or home / ".config")
         host_dir = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
         host_dir /= "youtube-music-downloader"
+        profiles = {name: support / paths[1] for name, paths in BROWSERS.items()}
     elif sys.platform == "win32":
-        local_data = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local")
-        host_dir = local_data / "YouTube Music Downloader"
-        profile = host_dir / browser
+        host_dir = windows_host_directory()
+        profiles = {name: host_dir / name for name in BROWSERS}
     else:
         raise RuntimeError(message("installer_supported_systems"))
 
     commands = {name: shutil.which(name) for name in ("yt-dlp", "ffmpeg", "ffprobe", "deno")}
+    if sys.platform == "win32" and windows_runtime is not None:
+        zipapp = windows_runtime / "bin" / "yt-dlp.pyz"
+        commands["yt-dlp"] = str(zipapp) if zipapp.is_file() else None
     missing = [name for name, path in commands.items() if path is None]
     if missing:
         raise RuntimeError(message("installer_missing_commands", commands=", ".join(missing)))
 
     # Browsers can inherit a different PATH from the terminal used for installation.
-    binary_dirs = list(dict.fromkeys(str(Path(path).absolute().parent) for path in commands.values()))
+    binary_dirs = list(dict.fromkeys(
+        str(Path(path).absolute().parent) for path in commands.values() if path is not None
+    ))
     host = host_dir / "host.py"
-    cookie_source = f"{browser}:{cookie_profile}" if cookie_profile else browser
     for code in SUPPORTED_LANGUAGES:
         catalog = SOURCE_LOCALES / code / "messages.json"
         write_file(host_dir / installed_catalog_name(code), catalog.read_bytes())
     write_file(host, (ROOT / "host.py").read_bytes())
     if sys.platform == "win32":
-        launcher = windows_launcher(host_dir, browser, cookie_source, binary_dirs)
-        check_windows_launcher(launcher)
-    else:
-        launcher = host_dir / f"launch-{browser}"
-        runtime_path = os.pathsep.join(dict.fromkeys([*binary_dirs, "/usr/bin", "/bin"]))
-        python = Path(shutil.which("python3") or sys.executable).absolute()
-        script = (
-            "#!/bin/sh\n"
-            f"export PATH={quote(runtime_path)}\n"
-            f"exec {quote(str(python))} -I -X utf8 {quote(str(host))} "
-            f"{quote(cookie_source)} \"$@\"\n"
-        )
-        write_file(launcher, script.encode("utf-8"), mode=0o755)
+        if windows_runtime is None:
+            import venv
+
+            runtime = host_dir / "runtime"
+            venv.EnvBuilder(with_pip=False).create(runtime)
+            windows_python = runtime / "Scripts" / "python.exe"
+        else:
+            windows_python = windows_runtime / "python.exe"
+        write_file(host_dir / "windows-path.json", json.dumps(binary_dirs).encode("ascii"))
 
     identifier = extension_id()
-    manifest = {
-        "name": HOST_NAME,
-        "description": message("extension_name"),
-        "path": str(launcher),
-        "type": "stdio",
-        "allowed_origins": [f"chrome-extension://{identifier}/"],
-    }
-    manifest_path = profile / "NativeMessagingHosts" / f"{HOST_NAME}.json"
-    write_file(manifest_path, (json.dumps(manifest, indent=2) + "\n").encode("utf-8"))
-    if sys.platform == "win32":
-        register_windows(browser, manifest_path)
-        print(message("installer_windows_check_passed"))
+    for browser in browsers:
+        cookie_source = f"{browser}:{cookie_profile}" if cookie_profile else browser
+        if sys.platform == "win32":
+            launcher = windows_launcher(host_dir, browser, cookie_source, windows_python)
+            check_windows_launcher(launcher)
+        else:
+            launcher = host_dir / f"launch-{browser}"
+            runtime_path = os.pathsep.join(dict.fromkeys([*binary_dirs, "/usr/bin", "/bin"]))
+            python = Path(shutil.which("python3") or sys.executable).absolute()
+            script = (
+                "#!/bin/sh\n"
+                f"export PATH={quote(runtime_path)}\n"
+                f"exec {quote(str(python))} -I -X utf8 {quote(str(host))} "
+                f"{quote(cookie_source)} \"$@\"\n"
+            )
+            write_file(launcher, script.encode("utf-8"), mode=0o755)
 
-    print(message("installer_installed", browser=browser))
+        manifest = {
+            "name": HOST_NAME,
+            "description": message("extension_name"),
+            "path": str(launcher),
+            "type": "stdio",
+            "allowed_origins": [f"chrome-extension://{identifier}/"],
+        }
+        manifest_path = profiles[browser] / "NativeMessagingHosts" / f"{HOST_NAME}.json"
+        write_file(manifest_path, (json.dumps(manifest, indent=2) + "\n").encode("utf-8"))
+        if sys.platform == "win32":
+            register_windows(browser, manifest_path)
+            print(message("installer_windows_check_passed"))
+
+        print(message("installer_installed", browser=browser))
     print(message("installer_load_extension", path=ROOT / "extension"))
     print(message("installer_extension_id", identifier=identifier))
 
@@ -176,7 +197,7 @@ def install(browser, cookie_profile=None):
 if __name__ == "__main__":
     set_language(locale.getlocale()[0])
     parser = argparse.ArgumentParser(description=message("installer_description"))
-    parser.add_argument("--browser", choices=BROWSERS, default="chrome")
+    parser.add_argument("--browser", choices=BROWSERS)
     parser.add_argument("--profile", type=browser_profile)
     args = parser.parse_args()
     try:

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extension_name__",
   "default_locale": "en",
-  "version": "1.5.1",
+  "version": "2.0.0",
   "description": "__MSG_extension_description__",
   "minimum_chrome_version": "105",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4x9YlD2Ji2U1bCU/vWse04WtVOl8xkNQ/RNWvxSTdJwoJOpfS6A8lvMfGxVeid7QfAjVC6fE1iQXqCmPLqVIfxxV2nj9q7JRDotix0mlb5o5DwKXF/h+8zex4TnAb/l923q7HDMsmeZVCcLyZTL46DMRGQTPBT+i8igvHbwam27iyK1MoEe9fkKtUxarltr+ipOuoknt0UMoRlnU2en3wLLSkjw4pz7/XpO68z5lkHDiyo4aH7CFeqxIWIkcMfGy9gk7yE0ovedHizvrtpSQ+zUDqVNknRNR/r9jb3LCCFEBlrenmwVio17QDBLbxppprhC6D82Yz3DKrvrTZ3iIwwIDAQAB",
