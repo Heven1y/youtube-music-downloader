@@ -1,0 +1,121 @@
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #f5f2ff;
+  background: #181522;
+}
+
+body {
+  box-sizing: border-box;
+  width: 326px;
+  margin: 0;
+  padding: 20px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+main {
+  margin-top: 16px;
+}
+
+p {
+  margin: 0;
+}
+
+.track {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid #3b344b;
+  border-radius: 10px;
+  background: #211c2e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.session input {
+  margin: 0;
+  accent-color: #d0bcff;
+}
+
+.session-note {
+  margin-top: 4px;
+  color: #c1b5d1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #d0bcff;
+  color: #25153e;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+button:hover:not(:disabled) {
+  background: #e1d3ff;
+}
+
+button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  background: #322a43;
+  color: #c1b5d1;
+  cursor: default;
+}
+
+.folder, #detail {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: #c1b5d1;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.folder {
+  text-align: center;
+}
+
+.job {
+  margin-top: 14px;
+  padding: 12px 0 0;
+  border-top: 1px solid #3b344b;
+  font-size: 13px;
+}
+
+.job[data-phase="done"] #status {
+  color: #a8e9cb;
+}
+
+.job[data-phase="error"] #status {
+  color: #ffb5b7;
+}

@@ -1,0 +1,93 @@
+.ytmd-track-row {
+  position: relative;
+}
+
+.ytmd-track-row > .ytmd-download-track {
+  position: absolute;
+  z-index: 2;
+  top: var(--ytmd-top, 50%);
+  right: var(--ytmd-right, 44px);
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--yt-spec-text-primary, #fff);
+  font: 600 22px/1 system-ui, sans-serif;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+}
+
+.ytmd-track-row:hover > .ytmd-download-track,
+.ytmd-track-row:focus-within > .ytmd-download-track,
+.ytmd-track-row > .ytmd-download-track[aria-expanded="true"],
+.ytmd-track-row > .ytmd-download-track[data-state="running"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .ytmd-track-row > .ytmd-download-track {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.ytmd-track-row > .ytmd-download-track:hover {
+  background: rgba(127, 127, 127, .2);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.ytmd-track-row > .ytmd-download-track:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.ytmd-download-track[data-state="running"]::before {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: "";
+  animation: ytmd-spin 950ms linear infinite;
+}
+
+.ytmd-track-row > .ytmd-download-track[data-state="done"] {
+  color: #50c896;
+}
+
+.ytmd-track-row > .ytmd-download-track[data-state="error"] {
+  color: #ff9c9e;
+}
+
+.ytmd-download-notice:not([hidden]) {
+  position: fixed;
+  z-index: 10000;
+  right: 16px;
+  bottom: 96px;
+  box-sizing: border-box;
+  max-width: min(380px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border: 1px solid #684046;
+  border-radius: 8px;
+  background: #282227;
+  color: #fff;
+  font: 13px/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+@keyframes ytmd-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ytmd-download-track[data-state="running"]::before {
+    animation: none;
+  }
+}

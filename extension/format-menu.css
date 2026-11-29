@@ -1,0 +1,65 @@
+.ytmd-format-menu {
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 5px;
+  border: 1px solid #524363;
+  border-radius: 10px;
+  background: #241e31;
+  color: #f5f2ff;
+  font: 500 13px/1.4 system-ui, sans-serif;
+  text-align: left;
+}
+
+.ytmd-format-menu-floating {
+  position: fixed;
+  z-index: 10001;
+  width: min(265px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  margin: 0;
+  box-shadow: 0 8px 24px #0007;
+}
+
+.ytmd-format-menu p {
+  margin: 0;
+  padding: 7px 8px;
+  overflow-wrap: anywhere;
+}
+
+.ytmd-format-menu .ytmd-format-error {
+  color: #ffb5b7;
+}
+
+.ytmd-format-menu button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.ytmd-format-menu button:hover,
+.ytmd-format-menu button:focus-visible {
+  background: #443559;
+}
+
+.ytmd-format-menu button:focus-visible {
+  outline: 2px solid #d0bcff;
+  outline-offset: -2px;
+}
+
+.ytmd-format-menu .ytmd-format-preferred {
+  color: #d9c9ff;
+}
+
+.ytmd-format-menu small {
+  display: block;
+  color: #c6bad5;
+  font-size: 11px;
+}

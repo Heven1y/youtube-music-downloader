@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Music Downloader",
+  "version": "1.5.1",
+  "description": "Сохраняет треки из YouTube Music в исходном формате или MP3.",
+  "minimum_chrome_version": "105",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4x9YlD2Ji2U1bCU/vWse04WtVOl8xkNQ/RNWvxSTdJwoJOpfS6A8lvMfGxVeid7QfAjVC6fE1iQXqCmPLqVIfxxV2nj9q7JRDotix0mlb5o5DwKXF/h+8zex4TnAb/l923q7HDMsmeZVCcLyZTL46DMRGQTPBT+i8igvHbwam27iyK1MoEe9fkKtUxarltr+ipOuoknt0UMoRlnU2en3wLLSkjw4pz7/XpO68z5lkHDiyo4aH7CFeqxIWIkcMfGy9gk7yE0ovedHizvrtpSQ+zUDqVNknRNR/r9jb3LCCFEBlrenmwVio17QDBLbxppprhC6D82Yz3DKrvrTZ3iIwwIDAQAB",
+  "permissions": [
+    "activeTab",
+    "nativeMessaging",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": ["https://music.youtube.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["format-menu.js", "playlist.js"],
+      "css": ["playlist.css", "format-menu.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Скачать трек YouTube Music",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}

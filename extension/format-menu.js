@@ -1,0 +1,127 @@
+const ytmdFormatMenu = (() => {
+  const FORMATS = {
+    original: ["Исходное аудио", "Лучший доступный поток"],
+    opus: ["Opus (.opus)", "Без перекодирования"],
+    m4a: ["M4A (AAC)", "Без перекодирования"],
+    mp3: ["MP3 высокого качества", "Перекодирование · VBR V0"],
+  };
+  let active;
+
+  function close(restoreFocus = false) {
+    if (!active) return;
+    const { anchor, panel, cleanup } = active;
+    active = null;
+    anchor.setAttribute("aria-expanded", "false");
+    panel.remove();
+    cleanup();
+    if (restoreFocus && anchor.isConnected) anchor.focus({ preventScroll: true });
+  }
+
+  async function open(anchor, { mount, load, choose }) {
+    if (active?.anchor === anchor) {
+      close();
+      return;
+    }
+    close();
+
+    const panel = document.createElement("section");
+    panel.className = "ytmd-format-menu";
+    panel.setAttribute("aria-label", "Формат скачивания");
+    const message = document.createElement("p");
+    message.setAttribute("role", "status");
+    message.textContent = "Проверяю доступные форматы…";
+    panel.append(message);
+    (mount ?? document.body).append(panel);
+    if (!mount) panel.classList.add("ytmd-format-menu-floating");
+    anchor.setAttribute("aria-expanded", "true");
+
+    function position() {
+      if (mount) return;
+      if (!anchor.isConnected) {
+        close();
+        return;
+      }
+      const rect = anchor.getBoundingClientRect();
+      const left = Math.max(8, Math.min(rect.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 8));
+      const below = rect.bottom + 6;
+      const above = rect.top - panel.offsetHeight - 6;
+      const top = below + panel.offsetHeight <= innerHeight - 8 ? below : above;
+      panel.style.left = left + "px";
+      panel.style.top = Math.max(8, top) + "px";
+    }
+
+    function dismissOutside(event) {
+      if (!panel.contains(event.target) && !anchor.contains(event.target)) close();
+    }
+
+    function dismissOnEscape(event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    }
+
+    document.addEventListener("pointerdown", dismissOutside, true);
+    document.addEventListener("keydown", dismissOnEscape, true);
+    window.addEventListener("resize", position);
+    document.addEventListener("scroll", position, true);
+    active = {
+      anchor, panel,
+      cleanup() {
+        document.removeEventListener("pointerdown", dismissOutside, true);
+        document.removeEventListener("keydown", dismissOnEscape, true);
+        window.removeEventListener("resize", position);
+        document.removeEventListener("scroll", position, true);
+      },
+    };
+    position();
+
+    try {
+      const result = await load();
+      if (active?.panel !== panel) return;
+      if (!result?.accepted || !result.formats?.length) {
+        throw new Error(result?.detail || "Доступных форматов нет.");
+      }
+      message.remove();
+      let first;
+      let preferred;
+      for (const format of result.formats) {
+        const labels = FORMATS[format.id];
+        if (!labels) continue;
+        const [title, description] = labels;
+        const option = document.createElement("button");
+        option.type = "button";
+        const label = document.createElement("span");
+        label.textContent = title;
+        const detail = document.createElement("small");
+        const codec = format.codec?.toUpperCase();
+        const container = format.container?.toUpperCase();
+        detail.textContent = format.id === "original" && codec && container
+          ? codec + " · " + container + " · без перекодирования"
+          : description;
+        option.append(label, detail);
+        option.addEventListener("click", (event) => {
+          if (!event.isTrusted) return;
+          close(true);
+          void choose(result, format.id);
+        });
+        if (format.id === result.preferred) {
+          preferred = option;
+          option.classList.add("ytmd-format-preferred");
+        }
+        first ??= option;
+        panel.append(option);
+      }
+      if (!first) throw new Error("Доступных форматов нет.");
+      position();
+      if (document.activeElement === anchor) (preferred ?? first).focus({ preventScroll: true });
+    } catch (error) {
+      if (active?.panel !== panel) return;
+      message.textContent = error.message;
+      message.classList.add("ytmd-format-error");
+      panel.replaceChildren(message);
+      position();
+    }
+  }
+  return { open, close };
+})();
