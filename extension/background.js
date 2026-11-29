@@ -6,6 +6,26 @@ const SETTINGS = { audioFormat: "mp3", useSession: false };
 const FORMATS = ["original", "opus", "m4a", "mp3"];
 const UPDATE_HOST = chrome.i18n.getMessage("update_host");
 let busy = false;
+let choosingFolder = false;
+
+async function chooseFolder() {
+  if (choosingFolder) return { accepted: false };
+  choosingFolder = true;
+  try {
+    await chrome.storage.session.set({ folderPicker: { pending: true } });
+    const result = await callHost({ operation: "choose-folder" });
+    if (result.downloadFolder) {
+      await chrome.storage.local.set({ downloadFolder: result.downloadFolder });
+    }
+    await chrome.storage.session.remove("folderPicker");
+    return { accepted: true };
+  } catch (error) {
+    await chrome.storage.session.set({ folderPicker: { error: error.message } });
+    return { accepted: false };
+  } finally {
+    choosingFolder = false;
+  }
+}
 
 function validVideoId(value) {
   return typeof value === "string" && /^[\w-]{11}$/.test(value);
@@ -73,7 +93,9 @@ async function download({ videoId, title, audioFormat, useSession }, notify) {
 
   busy = true;
   const label = chrome.i18n.getMessage(audioFormat === "mp3" ? "downloading_mp3" : "downloading_audio");
+  let downloadFolder;
   try {
+    ({ downloadFolder } = await chrome.storage.local.get({ downloadFolder: "" }));
     await chrome.storage.local.set({ audioFormat });
     await chrome.storage.session.set({ job: { phase: "running", label, detail: String(title ?? "").slice(0, 250) } });
   } catch (error) {
@@ -81,7 +103,8 @@ async function download({ videoId, title, audioFormat, useSession }, notify) {
     return { accepted: false, detail: error.message };
   }
 
-  void completeDownload({ operation: "download", mediaId: videoId, audioFormat, useSession }, notify);
+  const operation = downloadFolder ? "download-to-folder" : "download";
+  void completeDownload({ operation, mediaId: videoId, audioFormat, useSession, downloadFolder }, notify);
   return { accepted: true };
 }
 
@@ -143,6 +166,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   let operation;
   if (sender.url === POPUP_URL && message?.type === "formats") {
     operation = inspectTrack({ videoId: message.videoId, title: message.title });
+  } else if (sender.url === POPUP_URL && message?.type === "choose-folder") {
+    operation = chooseFolder();
   } else if (sender.url === POPUP_URL && message?.type === "download") {
     operation = download(message);
   } else if (sender.frameId === 0 && sender.origin === MUSIC_ORIGIN &&

@@ -8,6 +8,9 @@
   "checking_tab": {
     "message": "Checking the current tab…"
   },
+  "choose_folder": {
+    "message": "Choose folder…"
+  },
   "choose_format": {
     "message": "Choose format ↓"
   },
@@ -29,6 +32,9 @@
   },
   "download_folder": {
     "message": "Downloads / YouTube Music"
+  },
+  "download_folder_label": {
+    "message": "Download folder"
   },
   "download_start_failed": {
     "message": "Could not start the download"
@@ -67,6 +73,12 @@
         "content": "$1"
       }
     }
+  },
+  "folder_picker_failed": {
+    "message": "Could not open the folder picker."
+  },
+  "folder_picker_unavailable": {
+    "message": "Install Zenity or KDialog to choose a download folder on Linux."
   },
   "format_m4a": {
     "message": "M4A (AAC)"
@@ -199,6 +211,9 @@
   "interface_language": {
     "message": "en"
   },
+  "invalid_download_folder": {
+    "message": "Enter a full path to the download folder."
+  },
   "invalid_download_options": {
     "message": "Invalid download options."
   },
@@ -227,6 +242,9 @@
   },
   "refresh_tab_after_update": {
     "message": "Refresh the YouTube Music tab after updating the extension."
+  },
+  "reset_folder": {
+    "message": "Use default"
   },
   "service_name": {
     "message": "YouTube Music"

@@ -23,7 +23,13 @@
     <p id="session-note" class="session-note" data-i18n="session_note"></p>
     <button id="download" type="button" aria-expanded="false" disabled></button>
     <div id="formats"></div>
-    <p class="folder" data-i18n="download_folder"></p>
+    <p class="folder" id="download-folder-label" data-i18n="download_folder_label"></p>
+    <p id="download-folder" class="session-note" aria-labelledby="download-folder-label"></p>
+    <div class="folder-actions">
+      <button id="choose-folder" type="button" data-i18n="choose_folder" disabled></button>
+      <button id="reset-folder" type="button" data-i18n="reset_folder" disabled></button>
+    </div>
+    <p id="folder-picker-error" class="session-note" role="status" hidden></p>
     <section id="job" class="job" aria-live="polite" hidden>
       <p id="status"></p>
       <p id="detail"></p>

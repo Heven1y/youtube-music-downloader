@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -241,7 +242,65 @@ def save_download(source, destination):
     return False
 
 
-def download_track(video_id, audio_format, use_session, legacy=False):
+def choose_download_folder():
+    title = message("download_folder_label")
+    environment = os.environ.copy()
+    environment["YTMD_FOLDER_TITLE"] = title
+    cancel_codes = ()
+    if sys.platform == "darwin":
+        command = ["osascript", "-e", """
+on run argv
+    try
+        return POSIX path of (choose folder with prompt (item 1 of argv))
+    on error number -128
+        return ""
+    end try
+end run
+""", title]
+    elif sys.platform == "win32":
+        command = ["powershell.exe", "-NoProfile", "-STA", "-Command", """
+Add-Type -AssemblyName System.Windows.Forms
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+$dialog.Description = $env:YTMD_FOLDER_TITLE
+try {
+    if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+        [Console]::WriteLine($dialog.SelectedPath)
+    }
+} finally {
+    $dialog.Dispose()
+}
+"""]
+    elif shutil.which("zenity"):
+        command = ["zenity", "--file-selection", "--directory", "--title", title]
+        cancel_codes = (1,)
+    elif shutil.which("kdialog"):
+        command = ["kdialog", "--title", title, "--getexistingdirectory", str(Path.home())]
+        cancel_codes = (1,)
+    else:
+        raise RuntimeError(message("folder_picker_unavailable"))
+
+    try:
+        result = subprocess.run(
+            command, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8",
+            env=environment, timeout=300, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise RuntimeError(message("folder_picker_failed")) from error
+    if result.returncode in cancel_codes and not result.stderr.strip():
+        return {}
+    if result.returncode:
+        raise RuntimeError(message("folder_picker_failed"))
+    folder = result.stdout.removesuffix("\n")
+    if not folder:
+        return {}
+    path = Path(folder)
+    if not path.is_absolute() or not path.is_dir():
+        raise ValueError(message("invalid_download_folder"))
+    return {"downloadFolder": str(path)}
+
+
+def download_track(video_id, audio_format, use_session, legacy=False, *, download_folder=""):
     if audio_format not in ("mp3", "original", *NATIVE_FORMATS):
         raise ValueError(message("invalid_download_options"))
     command, url = track_command(video_id, use_session)
@@ -261,7 +320,14 @@ def download_track(video_id, audio_format, use_session, legacy=False):
     if not legacy:
         options += ["--write-thumbnail", "--output", "thumbnail:artwork/cover.%(ext)s"]
 
-    output = Path.home() / "Downloads" / "YouTube Music"
+    if not isinstance(download_folder, str) or "\0" in download_folder:
+        raise ValueError(message("invalid_download_folder"))
+    if download_folder:
+        output = Path(download_folder).expanduser()
+        if not output.is_absolute():
+            raise ValueError(message("invalid_download_folder"))
+    else:
+        output = Path.home() / "Downloads" / "YouTube Music"
     output.mkdir(parents=True, exist_ok=True)
 
     with TemporaryDirectory(prefix=".pending-", dir=output) as directory:
@@ -344,8 +410,13 @@ def main():
                 video_id, use_session = request.get("mediaId"), request.get("useSession")
                 if operation == "formats":
                     result = list_formats(video_id, use_session)
-                elif operation == "download":
-                    result = download_track(video_id, request.get("audioFormat"), use_session)
+                elif operation in ("download", "download-to-folder"):
+                    result = download_track(
+                        video_id, request.get("audioFormat"), use_session,
+                        download_folder=request.get("downloadFolder", ""),
+                    )
+                elif operation == "choose-folder":
+                    result = choose_download_folder()
                 elif operation == "ping":
                     result = {}
                 else:

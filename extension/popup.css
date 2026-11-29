@@ -93,7 +93,7 @@ button:disabled {
   cursor: default;
 }
 
-.folder, #detail {
+#detail {
   margin-top: 8px;
   overflow-wrap: anywhere;
   color: #c1b5d1;
@@ -102,7 +102,29 @@ button:disabled {
 }
 
 .folder {
-  text-align: center;
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+#download-folder {
+  overflow-wrap: anywhere;
+}
+
+.folder-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.folder-actions button {
+  width: auto;
+  flex: 1;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+#folder-picker-error {
+  color: #ffb5b7;
 }
 
 .job {

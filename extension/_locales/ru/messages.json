@@ -8,6 +8,9 @@
   "checking_tab": {
     "message": "Проверяем текущую вкладку…"
   },
+  "choose_folder": {
+    "message": "Выбрать папку…"
+  },
   "choose_format": {
     "message": "Выбрать формат ↓"
   },
@@ -29,6 +32,9 @@
   },
   "download_folder": {
     "message": "Загрузки / YouTube Music"
+  },
+  "download_folder_label": {
+    "message": "Папка загрузки"
   },
   "download_start_failed": {
     "message": "Не удалось начать скачивание"
@@ -67,6 +73,12 @@
         "content": "$1"
       }
     }
+  },
+  "folder_picker_failed": {
+    "message": "Не удалось открыть окно выбора папки."
+  },
+  "folder_picker_unavailable": {
+    "message": "Для выбора папки в Linux установите Zenity или KDialog."
   },
   "format_m4a": {
     "message": "M4A (AAC)"
@@ -199,6 +211,9 @@
   "interface_language": {
     "message": "ru"
   },
+  "invalid_download_folder": {
+    "message": "Укажите полный путь к папке загрузки."
+  },
   "invalid_download_options": {
     "message": "Некорректные параметры скачивания."
   },
@@ -227,6 +242,9 @@
   },
   "refresh_tab_after_update": {
     "message": "Обновите вкладку YouTube Music после обновления расширения."
+  },
+  "reset_folder": {
+    "message": "По умолчанию"
   },
   "service_name": {
     "message": "YouTube Music"
